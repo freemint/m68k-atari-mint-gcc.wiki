@@ -17,3 +17,32 @@ _You can use `-march` and `-mcpu` together but it's not very useful as you can u
 `-mtune` is more interesting -- it says which microarchitecture tune code for (within the constraints set by `-march` and `-mcpu`). So it can't add new instructions if the arch/cpu is an older CPU yet it can try to benefit from different instruction timings or remove unsupported/emulated instructions not present on the newer CPU we are tuning our code to .
 
 _As 680x0's `-march`/`-mcpu` implies `-mtune` with the same value, you can safely use just `-mcpu`. With one particular exception and that is `-mtune=68020-40` and `-mtune=68020-60` (`-m68020-40` and `-m68020-60` respectively)._
+
+## Tuning to a specific Atari machine
+
+From now on let's focus only on the 680x0 series as the various ColdFire CPUs are not so interesting for our platform. So let's dig into the 680x0 specifics. I'll be using the shorter form (i.e. `-m68000` instead of `-mcpu=68000`).
+
+### -m68000
+
+- primary audience: **ST/STE**, generally speaking any m68k machine, it's the lowest common denominator
+- lacks many useful instructions (32-bit & 64-bit mul/div, bitfield instructions, faster addressing modes)
+- on the other hand, doesn't use any instruction emulated on later CPUs (`movep` is not used by gcc)
+- all floating point operations are emulated using library calls (libgcc) so it's friendly even to the EC/LC variants of the 040 and 060 CPU.
+
+### -m68030
+
+- primary audience: **TT/Falcon** machines (also various ST accelerators with a 68030/6888x)
+- many 32-bit integer instructions and addressing modes are used
+- uses the 68881/68882 FPU instructions by default, so even operations in floating point run nicely
+
+### -m68040
+
+- primary audience: **AfterBurner/Milan040/Hades040/Aranym** machines (although Aranym has native support for all 68881/68882 instructions)
+- integer instructions are basically identical to `-m68030` (there's only one new instruction, `move16`, and it is not used by gcc)
+- avoids usage of the emulated 68881/68882 instructions (`fmovecr`, `fscale` or `fintrz` for example) and heavily uses the single/double precision 68040 instructions (`fsadd` / `fdadd` etc)
+
+### -m68060
+- primary audience: **CT60/Milan060/Hades060** machines
+- in addition to `-m68040` it avoids usage of 64-bit mul/div and replaces them by a library call (as those are emulated on 68060; in theory `cmp2` too but this one isn’t used by gcc)
+- avoids usage of the emulated 68881/68882 instructions (`fmovecr`, `FDBcc`, `FScc`, `FTRAPcc`, ...) and addressing modes/sizes and heavily uses the single/double precision 68040 instructions (`fsadd` / `fdadd` etc)
+- beware, the emulated instructions are not the same as on the 68040 -- some are again native on 060 (`fint` and `fintrz`) and heavily used, some are additionally emulated
