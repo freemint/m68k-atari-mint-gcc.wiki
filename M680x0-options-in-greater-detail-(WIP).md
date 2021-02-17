@@ -45,7 +45,7 @@ From now on let's focus only on the 680x0 series as the various ColdFire CPUs ar
 - primary audience: **CT60/Milan060/Hades060** machines
 - in addition to `-m68040` it avoids usage of 64-bit mul/div and replaces them by a library call (as those are emulated on 68060; in theory `cmp2` too but this one isn’t used by gcc)
 - avoids usage of the emulated 68881/68882 instructions (`fmovecr`, `FDBcc`, `FScc`, `FTRAPcc`, ...) and addressing modes/sizes and heavily uses the single/double precision 68040 instructions (`fsadd` / `fdadd` etc)
-- beware, the emulated instructions are not the same as on the 68040 -- some are again native on 060 (`fint` and `fintrz`) and heavily used, some are additionally emulated
+- beware, the emulated instructions are not the same as on the 68040 -- some are indeed still emulated (`fmovecr`, `fscale`), some are again native (`fint`, `fintrz`) and heavily used and some are additionally emulated (see above)
 
 ## Tuning to a set of Atari machines
 
@@ -53,11 +53,17 @@ There are two native options for tuning: `-m68020-40` and `-m68020-60`.
 
 ### -m68020-40
 - primary audience: **TT/Falcon/AfterBurner/Milan040/Hades040/Aranym** machines
+- equivalent to `-march=68020 -mtune=68020-40`, i.e. using the 68020 instruction set
 - code is optimised for a **68040** but all 040-specific instructions are avoided, i.e. all the single/double precision FPU instructions
 - it may use 68881/68882 instructions that are emulated on the 68040 but it tries to avoid them (for instance `fintrz` is worked around but an external library is allowed to do otherwise)
 
 ### -m68020-60
 - primary audience: **TT/Falcon/AfterBurner/Milan/Hades/Aranym/CT60** machines
+- equivalent to `-march=68020 -mtune=68020-60`, i.e. using the 68020 instruction set
 - code is optimised for a **68060** but all 040/060-specific instructions are avoided, i.e. all the single/double precision FPU instructions
 - additionally, 64-bit mul/div is replaced by a library call
 - it may use 68881/68882 instructions that are emulated on the 68060 (or 68040 for that matter) but it tries to avoid them (for instance `fintrz` is worked around even though it is native to the 68881/68882/68060 but an external library is allowed to do otherwise)
+
+## -ffast-math
+
+This is an interesting option for various reasons but in context of 680x0 optimisations one has to be careful about one thing: it inlines various trigonometric functions (sin, cos, ...) directly (using 68881/68882's `fsin`, `fcos`, ...) instead of using the math library (`libm`) calls. So even `-m68060 -ffast-math` leads to an inlined `fsin` for example, despite the fact that `-m68060` is supposed to generate only non-emulated FPU code.
