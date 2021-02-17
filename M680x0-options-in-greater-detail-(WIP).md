@@ -64,6 +64,16 @@ There are two native options for tuning: `-m68020-40` and `-m68020-60`.
 - additionally, 64-bit mul/div is replaced by a library call
 - it may use 68881/68882 instructions that are emulated on the 68060 (or 68040 for that matter) but it tries to avoid them (for instance `fintrz` is worked around even though it is native to the 68881/68882/68060 but an external library is allowed to do otherwise)
 
+## Other important options for 680x0
+
 ## -ffast-math
 
 This is an interesting option for various reasons but in context of 680x0 optimisations one has to be careful about one thing: it inlines various trigonometric functions (sin, cos, ...) directly (using 68881/68882's `fsin`, `fcos`, ...) instead of using the math library (`libm`) calls. So even `-m68060 -ffast-math` leads to an inlined `fsin` for example, despite the fact that `-m68060` is supposed to generate only non-emulated FPU code.
+
+## -mhard-float, -m68881
+
+Unintuitively for us, Atari users, `-m68020` and `-m68030` has this setting on by default (as does `-m68040` and `-m68060` but they have the FPU built in). That means that FPU instructions are generated instead of gcc library calls. It can be explicitly disabled using `-msoft-float` but there must also be an appropriate `libm` library supplied by the user. Please note that despite its name `-m68881` doesn't mean generation of 68881/68882 instructions but any FPU instructions in general.
+
+## -msoft-float
+
+Do not generate floating-point instructions; use library calls instead. This is the default for `-m68000`.
