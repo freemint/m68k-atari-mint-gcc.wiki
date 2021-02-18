@@ -1,4 +1,4 @@
-The gcc [[M680x0 Options man page|M680x0 Options]] gives a brief description of each `-m` option. However there's much more to it and many implementation details stay hidden unless one decides to dig deeper. This is my collection of note and findings.
+The gcc [[M680x0 Options man page|M680x0 Options]] gives a brief description of each `-m` option. However there's much more to it and many implementation details stay hidden unless one decides to dig deeper. This is my collection of notes and findings.
 
 ## arch vs. cpu vs. tune
 
