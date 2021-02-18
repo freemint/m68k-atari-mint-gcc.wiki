@@ -49,20 +49,24 @@ From now on let's focus only on the 680x0 series as the various ColdFire CPUs ar
 
 ## Tuning to a set of Atari machines
 
-There are two native options for tuning: `-m68020-40` and `-m68020-60`.
+This is where it gets interesting because since gcc 4.3 one can use different arch/cpu and tune options. As far as gcc 10.x goes, gcc internally recognises only the following instruction set architectures: 68000, 68010, 68020 and 68040. It also recognises only the following microarchitectures for tuning: 68000/68010 (either of them has the same effect), 68040 and 68060.
+
+As you can see, there is no way to generate code for, say, the 68000 and optimise it for a 68020/68030 (i.e. `-mcpu=68000 -mtune=68020` -- it works but that `mtune` has no effect). Also this means that currently you can't generate 68040-friendly code which inhibits instructions incompatible with the 68060 (i.e. `-mcpu=68040 -mtune=68060`) because 68040 and 68060 targets share the same instruction set and it's the tune option which directs gcc to emit/inhibit given instructions. In our case `fintrz` which is emulated on the 68040 but allowed on the 68060 so it shouldn't be emitted at all due to the `-mcpu=68040` switch and yet it is (what I find as [incorrect behaviour](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=99144)).
+
+There are two native options for tuning available: `-m68020-40` and `-m68020-60`.
 
 ### -m68020-40
 - primary audience: **TT/Falcon/AfterBurner/Milan040/Hades040/Aranym** machines
-- equivalent to `-march=68020 -mtune=68020-40`, i.e. using the 68020 instruction set
-- code is optimised for a **68040** but all 040-specific instructions are avoided, i.e. all the single/double precision FPU instructions
-- it may use 68881/68882 instructions that are emulated on the 68040 but it tries to avoid them (for instance `fintrz` is worked around but an external library is allowed to do otherwise)
+- equivalent to `-march=68020 -mtune=68020-40`, i.e. using the 68020 instruction set and `-mtune=68020`, `-mtune=68030`, and `-mtune=68040` are implied
+- as `-mtune=68020` and `-mtune=68030` are ignored (see above), code is primarily optimised for a **68040** but all 040-specific instructions are avoided, i.e. all the single/double precision FPU instructions
+- it may use 68881/68882 instructions that are emulated on the 68040 but gcc itself inhibits them (due to implied `-mtune=68040`; for instance `fintrz` is worked around but an external library is allowed to do otherwise)
 
 ### -m68020-60
 - primary audience: **TT/Falcon/AfterBurner/Milan/Hades/Aranym/CT60** machines
-- equivalent to `-march=68020 -mtune=68020-60`, i.e. using the 68020 instruction set
-- code is optimised for a **68060** but all 040/060-specific instructions are avoided, i.e. all the single/double precision FPU instructions
-- additionally, 64-bit mul/div is replaced by a library call
-- it may use 68881/68882 instructions that are emulated on the 68060 (or 68040 for that matter) but it tries to avoid them (for instance `fintrz` is worked around even though it is native to the 68881/68882/68060 but an external library is allowed to do otherwise)
+- equivalent to `-march=68020 -mtune=68020-60`, i.e. using the 68020 instruction set and `-mtune=68020`, `-mtune=68030`, `-mtune=68040` and `-mtune=68060` are implied
+- as `-mtune=68020` and `-mtune=68030` are ignored (see above) and `-mtune=68060` takes precedence in a few places, code is primarily optimised for a **68060** but all 040/060-specific instructions are avoided, i.e. all the single/double precision FPU instructions
+- additionally, 64-bit mul/div is replaced by a library call (due to implied `-mtune=68060`)
+- it may use 68881/68882 instructions that are emulated on the 68040 and 68060 but gcc itself inhibits them (due to implied `-mtune=68040` _and_ `-mtune=68060`; for instance `fintrz` is worked around even though it is native to the 68881/68882/68060 but an external library is allowed to do otherwise)
 
 ## Other important options for 680x0
 
