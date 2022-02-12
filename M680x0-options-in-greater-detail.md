@@ -81,3 +81,13 @@ Unintuitively for us, Atari users, `-m68020` and `-m68030` has this setting on b
 ## -msoft-float
 
 Do not generate floating-point instructions; use library calls instead. This is the default for `-m68000`.
+
+## Difference between fsmul/fsdiv and fsglmul/fsgldiv
+
+Explanation by Xavier Joubert:
+
+*`fsgldiv` and `fsglmul` are less accurate (and faster, I think) than `fsdiv` and `fsmul`, since they truncate datas to single precision _before_ computing results.*
+
+Explanation by Andreas Schwab:
+
+*`fsglmul`/`fsgldiv` calculate with single float rounding mode but extended precision exponent (i.e. more range than single float), whereas `fsmul` and `fsdiv` calculate completely in single float format. The difference between the two methods is visible in the overflow handling: with `fsglmul` you can multiply two values of `FLT_MAX` without overflow, whereas with `fsmul` you would get `Infinity`.*
